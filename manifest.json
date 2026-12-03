@@ -1,0 +1,11 @@
+{
+  "name": "Faro WIN",
+  "short_name": "Faro WIN",
+  "start_url": "/Faro-win/",
+  "scope": "/Faro-win/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "orientation": "any",
+  "description": "Leitura de Abertura WIN e diagnóstico quantitativo pré-mercado"
+}
