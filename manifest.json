@@ -10,14 +10,14 @@
   "description": "Leitura de Abertura WIN e diagnóstico quantitativo pré-mercado",
   "icons": [
     {
-      "src": "/Faro-win/IMG-20261203-WA0350.jpg",
+      "src": "/Faro-win/LargeTile.scale-100.png",
       "sizes": "192x192",
-      "type": "image/jpeg"
+      "type": "image/png"
     },
     {
-      "src": "/Faro-win/IMG-20261203-WA0350.jpg",
+      "src": "/Faro-win/LargeTile.scale-100.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png"
     }
   ]
 }
