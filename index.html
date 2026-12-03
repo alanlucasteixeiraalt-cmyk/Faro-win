@@ -48,6 +48,7 @@
     }
     .btn-sync:disabled { opacity: 0.6; cursor: wait; }
     .sync-msg { font-size: 0.72rem; color: var(--muted); }
+    .clock-bar { font-size: 0.72rem; color: #cbd5e1; margin-top: 3px; }
     .diag {
       background: linear-gradient(160deg, rgba(127, 29, 29, 0.45), rgba(15, 23, 42, 0.96));
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -149,6 +150,7 @@
       <div>
         <strong>Faro · Leitura de Abertura WIN</strong>
         <div class="sync-msg" id="syncStatus">Pronto para atualizar cotações</div>
+        <div class="clock-bar" id="faroClockBar">Data/Hora: --/--/---- --:--:-- · Última atualização: --:--:--</div>
       </div>
       <div class="top-actions">
         <button type="button" class="btn-sync" id="btnSync" onclick="buscarMercado()">Atualizar Agora</button>
@@ -279,18 +281,17 @@
       ewz: "EWZ"
     };
 
-    (function initManifest() {
-      const manifest = {
-        name: "Faro · Leitura de Abertura WIN",
-        short_name: "Faro WIN",
-        start_url: "./",
-        display: "standalone",
-        background_color: "#070b14",
-        theme_color: "#070b14"
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
-      document.getElementById("manifestLink").href = URL.createObjectURL(blob);
-    })();
+    let ultimoMapaTexto = "";
+    let ultimaAtualizacaoHora = "--:--:--";
+
+    function atualizarRelogio() {
+      const el = document.getElementById("faroClockBar");
+      if (!el) return;
+      const agora = new Date();
+      const dataStr = agora.toLocaleDateString("pt-BR");
+      const horaStr = agora.toLocaleTimeString("pt-BR");
+      el.textContent = `Data/Hora: ${dataStr} ${horaStr} · Última atualização: ${ultimaAtualizacaoHora}`;
+    }
 
     function carregarPrefs() {
       const f = localStorage.getItem("faro_fechAnt");
@@ -428,6 +429,8 @@
 
       calcular();
       const hora = new Date().toLocaleTimeString("pt-BR");
+      ultimaAtualizacaoHora = hora;
+      atualizarRelogio();
       status.textContent = atualizados > 0
         ? `Atualizado às ${hora} (${atualizados}/9 ativos)`
         : `Sem resposta externa às ${hora} — ajuste manual liberado`;
@@ -442,4 +445,109 @@
       });
       const fechAnt = parseFloat(document.getElementById("fechAnt").value) || 174560;
       const atrPts = parseFloat(document.getElementById("atrPts").value) || 3500;
-      const wdo = parseFloat(document.getElementById("wd
+      const wdo = parseFloat(document.getElementById("wdoPct").value) || 0;
+      const sp = parseFloat(document.getElementById("spPct").value) || 0;
+      const ewz = parseFloat(document.getElementById("ewzPct").value) || 0;
+      const temNoticia = document.getElementById("chkNoticia").checked;
+      const horaNoticia = document.getElementById("horaNoticia").value || "08:30";
+      const nomeNoticia = document.getElementById("nomeNoticia").value || "Evento Macro";
+
+      const badge = document.getElementById("somaBadge");
+      badge.textContent = `Soma: ${fmtPct(somaAdr)}`;
+      badge.className = somaAdr >= 0 ? "sum-badge pos" : "sum-badge";
+
+      const mSoma = document.getElementById("mSomaAdr");
+      const mSomaSub = document.getElementById("mSomaSub");
+      mSoma.textContent = fmtPct(somaAdr);
+      mSoma.className = "m-val " + (somaAdr >= 0 ? "pos-txt" : "neg-txt");
+      mSomaSub.textContent = somaAdr <= -4.5 ? "Viés Baixista Forte" : (somaAdr >= 4.5 ? "Viés Altista Forte" : "Viés Moderado / Neutro");
+
+      const scoreMacro = (-wdo * 0.45) + (sp * 0.35) + (ewz * 0.20);
+      const gapPct = Number(((somaAdr * 0.12) + (scoreMacro * 0.55)).toFixed(2));
+      const gapPts = Math.round(fechAnt * (gapPct / 100));
+      const abertEst = fechAnt + gapPts;
+
+      const mGapPct = document.getElementById("mGapPct");
+      const mGapPts = document.getElementById("mGapPts");
+      const mAbertEst = document.getElementById("mAbertEst");
+      mGapPct.textContent = fmtPct(gapPct);
+      mGapPct.className = "m-val " + (gapPct >= 0 ? "pos-txt" : "neg-txt");
+      mGapPts.textContent = (gapPts >= 0 ? "+" : "") + fmtPts(gapPts) + " pts";
+      mAbertEst.textContent = fmtPts(abertEst);
+
+      const card = document.getElementById("diagCard");
+      const title = document.getElementById("diagTitle");
+      const desc = document.getElementById("diagDesc");
+      const alertBox = document.getElementById("alertBox");
+
+      if (somaAdr <= -4.5 || gapPct <= -0.8) {
+        card.className = "diag";
+        title.innerHTML = `A abertura de hoje tende a ser <span class="neg">negativa forte.</span>`;
+        desc.textContent = `Pressão vendedora nas ADRs (${fmtPct(somaAdr)}) e leitura macro projetam abertura estimada em ${fmtPts(abertEst)} pts (${fmtPct(gapPct)}).`;
+      } else if (somaAdr >= 4.5 || gapPct >= 0.8) {
+        card.className = "diag alta";
+        title.innerHTML = `A abertura de hoje tende a ser <span class="pos">positiva forte.</span>`;
+        desc.textContent = `Fluxo comprador nas ADRs (${fmtPct(somaAdr)}) e leitura macro projetam abertura estimada em ${fmtPts(abertEst)} pts (${fmtPct(gapPct)}).`;
+      } else {
+        card.className = "diag neutro";
+        title.innerHTML = `A abertura de hoje tende a ser <span class="neu">neutra / de transição.</span>`;
+        desc.textContent = `Sinais equilibrados entre ADRs (${fmtPct(somaAdr)}) e vetores macro, com abertura estimada em ${fmtPts(abertEst)} pts (${fmtPct(gapPct)}).`;
+      }
+
+      if (temNoticia) {
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `<strong>Alerta de Notícia (${horaNoticia} · ${nomeNoticia}):</strong> Evento relevante próximo da abertura — espere aumento de volatilidade e possível troca de fluxo no horário.`;
+      } else {
+        alertBox.style.display = "none";
+      }
+
+      const maxDia = fechAnt + (atrPts * 0.65);
+      const alvoA = Math.max(abertEst, fechAnt) + (atrPts * 0.30);
+      const alvoB = Math.min(abertEst, fechAnt) - (atrPts * 0.30);
+      const minDia = fechAnt - (atrPts * 0.65);
+
+      const niveis = [
+        { cls: "max", nome: "Máxima Projetada (0,65 ATR)", val: maxDia },
+        { cls: "alvo-a", nome: "Alvo Superior (0,30 ATR)", val: alvoA },
+        { cls: "abert", nome: "Abertura Estimada WIN", val: abertEst },
+        { cls: "fech", nome: "Fechamento / Ajuste Anterior", val: fechAnt },
+        { cls: "alvo-b", nome: "Alvo Inferior (-0,30 ATR)", val: alvoB },
+        { cls: "min", nome: "Mínima Projetada (-0,65 ATR)", val: minDia }
+      ];
+
+      const listaEl = document.getElementById("mapaNiveis");
+      listaEl.innerHTML = "";
+      niveis.forEach((n) => {
+        listaEl.innerHTML += `
+          <div class="lvl ${n.cls}">
+            <span>${n.nome}</span>
+            <span>${fmtPts(n.val)} pts</span>
+          </div>
+        `;
+      });
+
+      ultimoMapaTexto = niveis.map((n) => `${n.nome}: ${fmtPts(n.val)} pts`).join("\n");
+    }
+
+    function copiarMapa() {
+      if (!ultimoMapaTexto) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ultimoMapaTexto).catch(() => {});
+      }
+      const btn = document.querySelector(".btn-blue");
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = "Copiado!";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      }
+    }
+
+    carregarPrefs();
+    renderAdrs();
+    calcular();
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+    buscarMercado();
+  </script>
+</body>
+</html>
