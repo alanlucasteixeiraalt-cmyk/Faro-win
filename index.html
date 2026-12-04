@@ -37,7 +37,7 @@
       font-size: 0.78rem; color: var(--muted);
     }
     .top-sub { font-size: 0.72rem; color: #cbd5e1; margin-top: 2px; }
-    .top-status { font-size: 0.72rem; color: #93c5fd; margin-top: 2px; }
+    .top-status { font-size: 0.72rem; color: #38bdf8; margin-top: 2px; font-weight: 700; }
     .top-right { display: flex; align-items: center; gap: 8px; }
     .pill {
       background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
@@ -48,6 +48,35 @@
       padding: 6px 11px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
     .btn-fetch:disabled { opacity: 0.6; cursor: wait; }
+
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+    }
+    .mode-btn {
+      background: transparent; color: var(--muted); border: none; border-radius: 8px;
+      padding: 8px; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    }
+    .mode-btn.ativo { background: #2563eb; color: #fff; }
+    .replay-box {
+      background: var(--card); border: 1px solid #334155; border-radius: 14px;
+      padding: 12px 14px; display: none; flex-direction: column; gap: 10px;
+    }
+    .replay-box.visivel { display: flex; }
+    .replay-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-ctrl {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 8px;
+      padding: 6px 10px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-ctrl.play { background: #16a34a; border-color: #22c55e; color: #fff; }
+    .slider-row { display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: var(--muted); }
+    .slider-row input[type="range"] { flex: 1; }
+    .hora-destaque { font-size: 0.92rem; font-weight: 800; color: #38bdf8; min-width: 72px; font-variant-numeric: tabular-nums; }
+    .replay-info {
+      font-size: 0.72rem; color: #cbd5e1; background: var(--card-2);
+      border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+    }
+
     .diag {
       background: linear-gradient(160deg, rgba(127, 29, 29, 0.45), rgba(15, 23, 42, 0.96));
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -147,12 +176,44 @@
       <div>
         <span>Farol · Leitura de Abertura WIN</span>
         <div class="top-sub" id="dataHoraBar">Data: --/--/---- · Horário: --:--:--</div>
-        <div class="top-status" id="fetchStatus">Pronto para puxar dados no app</div>
+        <div class="top-status" id="fetchStatus">Pronto para puxar cotações direto da web</div>
       </div>
       <div class="top-right">
-        <button type="button" class="btn-fetch" id="btnFetch" onclick="puxarNoApp()">Puxar Dados</button>
+        <button type="button" class="btn-fetch" id="btnFetch" onclick="acaoPrincipal()">Puxar Dados</button>
         <span class="pill" id="statusPill">Pregão Regular</span>
       </div>
+    </div>
+
+    <div class="mode-switch">
+      <button type="button" class="mode-btn ativo" id="btnModoLive" onclick="setModo('live')">Ao Vivo</button>
+      <button type="button" class="mode-btn" id="btnModoReplay" onclick="setModo('replay')">Replay Segundo a Segundo</button>
+    </div>
+
+    <div class="replay-box" id="replayBox">
+      <div class="replay-controls">
+        <select class="num-in" id="diaReplaySel" style="width:auto;padding:6px 8px;font-size:0.76rem;" onchange="selecionarDiaReplay(this.value)"></select>
+        <input type="time" step="1" class="num-in" id="horaAlvoIn" value="09:00:00" style="width:auto;padding:5px 8px;font-size:0.76rem;" onchange="irParaHorarioStr(this.value)" />
+        <button type="button" class="btn-ctrl" onclick="irParaHorarioStr('09:00:00')">09:00</button>
+        <button type="button" class="btn-ctrl" onclick="irParaHorarioStr('10:00:00')">10:00</button>
+        <button type="button" class="btn-ctrl" onclick="irParaHorarioStr('11:00:00')">11:00</button>
+        <button type="button" class="btn-ctrl" onclick="irParaHorarioStr('14:00:00')">14:00</button>
+      </div>
+      <div class="replay-controls">
+        <button type="button" class="btn-ctrl play" id="btnPlay" onclick="togglePlay()">Play</button>
+        <button type="button" class="btn-ctrl" onclick="passoSegundos(-1)">-1s</button>
+        <button type="button" class="btn-ctrl" onclick="passoSegundos(1)">+1s</button>
+        <select class="num-in" id="velSel" style="width:auto;padding:6px 8px;font-size:0.74rem;" onchange="ajustarVelocidade()">
+          <option value="1" selected>1x (1s/s)</option>
+          <option value="2">2x (2s/s)</option>
+          <option value="5">5x (5s/s)</option>
+        </select>
+      </div>
+      <div class="slider-row">
+        <span class="hora-destaque" id="horaReplayTxt">09:00:00</span>
+        <input type="range" id="sliderReplay" min="32400" max="61200" value="32400" oninput="irParaSegundoDia(this.value)" />
+        <span id="fimReplayTxt">17:00:00</span>
+      </div>
+      <div class="replay-info" id="replayDiaInfo">Selecione um dia ou toque em Carregar Replay.</div>
     </div>
 
     <div class="diag" id="diagCard">
@@ -192,7 +253,7 @@
       <div class="field-grid">
         <div class="field">
           <label>Fechamento / Ajuste Anterior WIN (pts)</label>
-          <input type="number" step="5" class="num-in" id="fechAnt" value="174560" oninput="calcular()" />
+          <input type="number" step="5" class="num-in" id="fechAnt" value="174560" oninput="aoMudarFech()" />
         </div>
         <div class="field">
           <label>Amplitude Média Diária / ATR (pts)</label>
@@ -256,23 +317,75 @@
 
   <script>
     const ADRS = [
-      { id: "vale", nome: "VALE", sub: "Vale S.A.", def: -2.20 },
-      { id: "pbr", nome: "PBR", sub: "Petrobras", def: -2.50 },
-      { id: "itub", nome: "ITUB", sub: "Itaú Unibanco", def: -2.40 },
-      { id: "bdory", nome: "BDORY", sub: "Banco do Brasil", def: -2.70 },
-      { id: "bbd", nome: "BBD", sub: "Banco Bradesco", def: -2.65 },
-      { id: "bolsy", nome: "BOLSY", sub: "Ambev / Bolsa", def: -2.99 }
+      { id: "vale", simbolo: "VALE", nome: "VALE", sub: "Vale S.A.", def: -2.20 },
+      { id: "pbr", simbolo: "PBR", nome: "PBR", sub: "Petrobras", def: -2.50 },
+      { id: "itub", simbolo: "ITUB", nome: "ITUB", sub: "Itaú Unibanco", def: -2.40 },
+      { id: "bdory", simbolo: "BDORY", nome: "BDORY", sub: "Banco do Brasil", def: -2.70 },
+      { id: "bbd", simbolo: "BBD", nome: "BBD", sub: "Banco Bradesco", def: -2.65 },
+      { id: "bolsy", simbolo: "BOLSY", nome: "BOLSY", sub: "Ambev / Bolsa", def: -2.99 }
+    ];
+
+    const TODOS_ATIVOS = [
+      ...ADRS.map((a) => ({ id: a.id, simbolo: a.simbolo })),
+      { id: "wdo", simbolo: "USDBRL=X" },
+      { id: "sp500", simbolo: "ES=F" }
     ];
 
     const params = new URLSearchParams(window.location.search);
 
+    let modoAtual = "live";
+    let fechSalvoLive = "174560";
+    let cacheHistorico7d = null;
+    let diaReplayAtual = "";
+    let segAtualReplay = 32400;
+    let segInicioDia = 32400;
+    let segFimDia = 61200;
+    let timerPlay = null;
+
+    function horaParaSeg(hStr) {
+      if (!hStr || typeof hStr !== "string" || !hStr.includes(":")) return 32400;
+      const p = hStr.split(":");
+      return (parseInt(p[0], 10) || 0) * 3600 + (parseInt(p[1], 10) || 0) * 60 + (parseInt(p[2], 10) || 0);
+    }
+
+    function segParaHora(segTotal) {
+      const c = Math.max(0, Math.min(86399, Math.round(segTotal)));
+      const h = String(Math.floor(c / 3600)).padStart(2, "0");
+      const m = String(Math.floor((c % 3600) / 60)).padStart(2, "0");
+      const s = String(c % 60).padStart(2, "0");
+      return h + ":" + m + ":" + s;
+    }
+
+    function formatarDataHoraBR(unixSec) {
+      const dt = new Date(unixSec * 1000);
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "America/Sao_Paulo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      }).format(dt).split(" ");
+      return { dia: parts[0], hora: parts[1] };
+    }
+
     function atualizarDataHora() {
       const el = document.getElementById("dataHoraBar");
       if (!el) return;
+      if (modoAtual === "replay" && diaReplayAtual) {
+        el.textContent = "Replay Dia: " + diaReplayAtual + " · Horário: " + segParaHora(segAtualReplay);
+        return;
+      }
       const agora = new Date();
-      const dataStr = agora.toLocaleDateString("pt-BR");
-      const horaStr = agora.toLocaleTimeString("pt-BR");
-      el.textContent = "Data: " + dataStr + " · Horário: " + horaStr;
+      el.textContent = "Data: " + agora.toLocaleDateString("pt-BR") + " · Horário: " + agora.toLocaleTimeString("pt-BR");
+    }
+
+    function aoMudarFech() {
+      if (modoAtual === "live") {
+        fechSalvoLive = document.getElementById("fechAnt").value;
+      }
+      calcular();
     }
 
     function aplicarValoresDados(dados) {
@@ -283,7 +396,7 @@
         const v = dados[a.id];
         if (typeof v === "number" && Number.isFinite(v)) {
           document.getElementById("num_" + a.id).value = v.toFixed(2);
-          document.getElementById("rng_" + a.id).value = v;
+          document.getElementById("rng_" + a.id).value = Math.max(-10, Math.min(10, v));
           atualizados++;
         }
       });
@@ -298,150 +411,4 @@
       }
 
       if (atualizados > 0) calcular();
-      return atualizados;
-    }
-
-    async function buscarDoTermux(aplicarDadosFn, onStatusFn) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4000);
-
-      try {
-        onStatusFn("Consultando Termux (127.0.0.1:8765)...");
-        const resp = await fetch("http://127.0.0.1:8765/api/cotacoes", {
-          method: "GET",
-          cache: "no-store",
-          signal: controller.signal
-        });
-
-        if (!resp.ok) {
-          throw new Error("HTTP " + resp.status);
-        }
-
-        const json = await resp.json();
-        const qtd = typeof aplicarDadosFn === "function" ? aplicarDadosFn(json.dados || {}) : 0;
-        onStatusFn(
-          qtd > 0
-            ? `Dados puxados do Termux às ${json.hora || ""} (${qtd} campos)`
-            : "Termux respondeu sem novos valores no momento"
-        );
-      } catch (err) {
-        onStatusFn("Termux não respondeu ou está fechado (sem travar).");
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function puxarNoApp() {
-      const btn = document.getElementById("btnFetch");
-      const st = document.getElementById("fetchStatus");
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Puxando...";
-      }
-      await buscarDoTermux(
-        (dados) => aplicarValoresDados(dados),
-        (msg) => { if (st) st.textContent = msg; }
-      );
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "Puxar Dados";
-      }
-    }
-
-    function renderAdrs() {
-      const box = document.getElementById("adrContainer");
-      box.innerHTML = "";
-      ADRS.forEach((a) => {
-        const pVal = params.get(a.id);
-        const init = (pVal !== null && pVal !== "" && Number.isFinite(parseFloat(pVal)))
-          ? parseFloat(pVal)
-          : a.def;
-        box.innerHTML += `
-          <div class="adr-row">
-            <div class="adr-top">
-              <div><span class="adr-name">${a.nome}</span><span class="adr-sub">${a.sub}</span></div>
-              <div class="pct-box">
-                <input type="number" step="0.01" class="pct-in" id="num_${a.id}" value="${init.toFixed(2)}" oninput="syncFromNum('${a.id}')" />
-                <span>%</span>
-              </div>
-            </div>
-            <input type="range" min="-10" max="10" step="0.05" id="rng_${a.id}" value="${init}" oninput="syncFromRng('${a.id}')" />
-          </div>
-        `;
-      });
-      if (params.get("sp500") && Number.isFinite(parseFloat(params.get("sp500")))) {
-        document.getElementById("spPct").value = parseFloat(params.get("sp500")).toFixed(2);
-      }
-      if (params.get("wdo") && Number.isFinite(parseFloat(params.get("wdo")))) {
-        document.getElementById("wdoPct").value = parseFloat(params.get("wdo")).toFixed(2);
-      }
-    }
-
-    function syncFromNum(id) {
-      const v = parseFloat(document.getElementById("num_" + id).value) || 0;
-      document.getElementById("rng_" + id).value = v;
-      calcular();
-    }
-
-    function syncFromRng(id) {
-      const v = parseFloat(document.getElementById("rng_" + id).value) || 0;
-      document.getElementById("num_" + id).value = v.toFixed(2);
-      calcular();
-    }
-
-    function aplicarCenario(tipo) {
-      const mapa = tipo === "neg"
-        ? [-2.20, -2.50, -2.40, -2.70, -2.65, -2.99]
-        : tipo === "pos"
-        ? [2.10, 2.30, 1.95, 2.40, 2.25, 1.80]
-        : [0.10, -0.05, 0.15, -0.10, 0.05, 0.00];
-      ADRS.forEach((a, i) => {
-        document.getElementById("num_" + a.id).value = mapa[i].toFixed(2);
-        document.getElementById("rng_" + a.id).value = mapa[i];
-      });
-      document.getElementById("wdoPct").value = tipo === "neg" ? "0.85" : (tipo === "pos" ? "-0.60" : "0.05");
-      document.getElementById("spPct").value = tipo === "neg" ? "-0.65" : (tipo === "pos" ? "0.55" : "0.05");
-      calcular();
-    }
-
-    function zerarCampos() {
-      ADRS.forEach((a) => {
-        document.getElementById("num_" + a.id).value = "0.00";
-        document.getElementById("rng_" + a.id).value = 0;
-      });
-      document.getElementById("wdoPct").value = "0.00";
-      document.getElementById("spPct").value = "0.00";
-      calcular();
-    }
-
-    function fmtPts(n) {
-      return Math.round(n).toLocaleString("pt-BR");
-    }
-
-    function fmtPct(n) {
-      return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
-    }
-
-    function calcular() {
-      let somaAdr = 0;
-      ADRS.forEach((a) => {
-        somaAdr += parseFloat(document.getElementById("num_" + a.id).value) || 0;
-      });
-      const fechAnt = parseFloat(document.getElementById("fechAnt").value) || 174560;
-      const atrPts = parseFloat(document.getElementById("atrPts").value) || 3500;
-      const wdo = parseFloat(document.getElementById("wdoPct").value) || 0;
-      const sp = parseFloat(document.getElementById("spPct").value) || 0;
-      const temNoticia = document.getElementById("chkNoticia").checked;
-      const horaN = document.getElementById("horaNoticia").value || "08:30";
-      const nomeN = document.getElementById("nomeNoticia").value || "Evento";
-
-      const gapPct = (somaAdr / 6) * 0.65 + sp * 0.45 - wdo * 0.35;
-      const gapPts = fechAnt * (gapPct / 100);
-      const abertEst = fechAnt + gapPts;
-
-      const badge = document.getElementById("somaBadge");
-      badge.textContent = "Soma: " + fmtPct(somaAdr);
-      badge.className = "sum-badge" + (somaAdr >= 0 ? " pos" : "");
-
-      const diagCard = document.getElementById("diagCard");
-      const diagTitle = document
+      return atualizad
