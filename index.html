@@ -97,7 +97,7 @@
     .preset-btn.pos-p { border-color: rgba(34,197,94,0.45); color: #86efac; }
     .preset-btn.neu-p { border-color: rgba(245,158,11,0.45); color: #fde68a; }
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .field-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
     .num-in {
       width: 100%; background: var(--bg); color: var(--text); border: 1px solid #334155;
@@ -215,7 +215,7 @@
 
     <div class="sec">
       <div class="sec-head"><h2 class="sec-title">3. Vetores Macro &amp; Calendário Econômico</h2></div>
-      <div class="field-grid-3" style="margin-bottom: 10px;">
+      <div class="field-grid-2" style="margin-bottom: 10px;">
         <div class="field">
           <label>Mini Dólar (WDO %)</label>
           <input type="number" step="0.01" class="num-in" id="wdoPct" value="0.85" oninput="calcular()" />
@@ -227,6 +227,10 @@
         <div class="field">
           <label>ETF EWZ (%)</label>
           <input type="number" step="0.01" class="num-in" id="ewzPct" value="0.00" oninput="calcular()" />
+        </div>
+        <div class="field">
+          <label>DI Futuro (%)</label>
+          <input type="number" step="0.01" class="num-in" id="diPct" value="0.00" oninput="calcular()" />
         </div>
       </div>
       <div class="adr-row" style="margin-bottom: 0;">
@@ -255,7 +259,7 @@
       <div class="sec-head"><h2 class="sec-title">Critérios do Modelo</h2></div>
       <div class="criterio">
         <div><strong>· Soma das 6 ADRs:</strong> Acima de <strong>+4,50%</strong> indica abertura positiva forte; abaixo de <strong>-4,50%</strong> indica abertura negativa forte.</div>
-        <div><strong>· Confluência Macro:</strong> WDO subindo forte com S&amp;P 500 e EWZ caindo amplifica o gap de baixa no WIN (e vice-versa).</div>
+        <div><strong>· Confluência Macro:</strong> WDO e DI subindo forte com S&amp;P 500 e EWZ caindo amplificam o gap de baixa no WIN (e vice-versa).</div>
         <div><strong>· Leilão 08:55–09:00:</strong> Sempre validar o preço teórico no Book/DOM do Profit antes de executar qualquer ordem.</div>
       </div>
     </div>
@@ -351,6 +355,7 @@
       document.getElementById("wdoPct").value = tipo === "neg" ? "0.85" : (tipo === "pos" ? "-0.60" : "0.05");
       document.getElementById("spPct").value = tipo === "neg" ? "-0.65" : (tipo === "pos" ? "0.55" : "0.05");
       document.getElementById("ewzPct").value = tipo === "neg" ? "-2.10" : (tipo === "pos" ? "1.90" : "0.00");
+      document.getElementById("diPct").value = tipo === "neg" ? "0.25" : (tipo === "pos" ? "-0.20" : "0.00");
       calcular();
     }
 
@@ -362,6 +367,7 @@
       document.getElementById("wdoPct").value = "0.00";
       document.getElementById("spPct").value = "0.00";
       document.getElementById("ewzPct").value = "0.00";
+      document.getElementById("diPct").value = "0.00";
       calcular();
     }
 
@@ -408,4 +414,169 @@
           } catch (_) {}
         }
         if (tentativa === 0) await sleep(180);
-    
+      }
+      return null;
+    }
+
+    async function buscarMercado() {
+      const btn = document.getElementById("btnSync");
+      const status = document.getElementById("syncStatus");
+      btn.disabled = true;
+      btn.textContent = "Buscando...";
+      status.textContent = "Consultando ADRs, WDO, S&P 500 e EWZ...";
+
+      try {
+        let atualizados = 0;
+
+        for (const a of ADRS) {
+          const val = await fetchYahooPct(a.sym);
+          if (val !== null) {
+            document.getElementById("num_" + a.id).value = val.toFixed(2);
+            document.getElementById("rng_" + a.id).value = val;
+            atualizados++;
+          }
+          await sleep(90);
+        }
+
+        const macroMap = [
+          { sym: MACRO.wdo, el: "wdoPct" },
+          { sym: MACRO.sp500, el: "spPct" },
+          { sym: MACRO.ewz, el: "ewzPct" }
+        ];
+
+        for (const m of macroMap) {
+          const val = await fetchYahooPct(m.sym);
+          if (val !== null) {
+            document.getElementById(m.el).value = val.toFixed(2);
+            atualizados++;
+          }
+          await sleep(90);
+        }
+
+        calcular();
+        const hora = new Date().toLocaleTimeString("pt-BR");
+        ultimaAtualizacaoHora = hora;
+        atualizarRelogio();
+        status.textContent = atualizados > 0
+          ? `Atualizado às ${hora} (${atualizados}/9 ativos)`
+          : `Sem resposta externa às ${hora} — ajuste manual liberado`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Atualizar Agora";
+      }
+    }
+
+    function calcular() {
+      let somaAdr = 0;
+      ADRS.forEach((a) => {
+        somaAdr += parseFloat(document.getElementById("num_" + a.id).value) || 0;
+      });
+      const fechAnt = parseFloat(document.getElementById("fechAnt").value) || 174560;
+      const atrPts = parseFloat(document.getElementById("atrPts").value) || 3500;
+      const wdo = parseFloat(document.getElementById("wdoPct").value) || 0;
+      const sp = parseFloat(document.getElementById("spPct").value) || 0;
+      const ewz = parseFloat(document.getElementById("ewzPct").value) || 0;
+      const di = parseFloat(document.getElementById("diPct").value) || 0;
+      const temNoticia = document.getElementById("chkNoticia").checked;
+      const horaNoticia = document.getElementById("horaNoticia").value || "08:30";
+      const nomeNoticia = document.getElementById("nomeNoticia").value || "Evento Macro";
+
+      const badge = document.getElementById("somaBadge");
+      badge.textContent = `Soma: ${fmtPct(somaAdr)}`;
+      badge.className = somaAdr >= 0 ? "sum-badge pos" : "sum-badge";
+
+      const mSoma = document.getElementById("mSomaAdr");
+      const mSomaSub = document.getElementById("mSomaSub");
+      mSoma.textContent = fmtPct(somaAdr);
+      mSoma.className = "m-val " + (somaAdr >= 0 ? "pos-txt" : "neg-txt");
+      mSomaSub.textContent = somaAdr <= -4.5 ? "Viés Baixista Forte" : (somaAdr >= 4.5 ? "Viés Altista Forte" : "Viés Moderado / Neutro");
+
+      const scoreMacro = (-wdo * 0.40) + (sp * 0.30) + (ewz * 0.15) + (-di * 0.15);
+      const gapPct = Number(((somaAdr * 0.12) + (scoreMacro * 0.55)).toFixed(2));
+      const gapPts = Math.round(fechAnt * (gapPct / 100));
+      const abertEst = fechAnt + gapPts;
+      const abertFormatada = fmtPts(abertEst);
+
+      const mGapPct = document.getElementById("mGapPct");
+      const mGapPts = document.getElementById("mGapPts");
+      const mAbertEst = document.getElementById("mAbertEst");
+      mGapPct.textContent = fmtPct(gapPct);
+      mGapPct.className = "m-val " + (gapPct >= 0 ? "pos-txt" : "neg-txt");
+      mGapPts.textContent = (gapPts >= 0 ? "+" : "") + fmtPts(gapPts) + " pts";
+      mAbertEst.textContent = abertFormatada;
+
+      const card = document.getElementById("diagCard");
+      const title = document.getElementById("diagTitle");
+      const desc = document.getElementById("diagDesc");
+      const alertBox = document.getElementById("alertBox");
+
+      if (somaAdr <= -4.5 || gapPct <= -0.8) {
+        card.className = "diag";
+        title.innerHTML = `A abertura de hoje tende a ser <span class="neg">negativa forte.</span>`;
+        desc.textContent = `Pressão vendedora nas ADRs (${fmtPct(somaAdr)}) e leitura macro projetam abertura estimada em ${abertFormatada} pts (${fmtPct(gapPct)}).`;
+      } else if (somaAdr >= 4.5 || gapPct >= 0.8) {
+        card.className = "diag alta";
+        title.innerHTML = `A abertura de hoje tende a ser <span class="pos">positiva forte.</span>`;
+        desc.textContent = `Fluxo comprador nas ADRs (${fmtPct(somaAdr)}) e leitura macro projetam abertura estimada em ${abertFormatada} pts (${fmtPct(gapPct)}).`;
+      } else {
+        card.className = "diag neutro";
+        title.innerHTML = `A abertura de hoje tende a ser <span class="neu">neutra / de transição.</span>`;
+        desc.textContent = `Sinais equilibrados entre ADRs (${fmtPct(somaAdr)}) e vetores macro, com abertura estimada em ${abertFormatada} pts (${fmtPct(gapPct)}).`;
+      }
+
+      if (temNoticia) {
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `<strong>Alerta de Notícia (${horaNoticia} · ${nomeNoticia}):</strong> Evento relevante próximo da abertura — espere aumento de volatilidade e possível troca de fluxo no horário.`;
+      } else {
+        alertBox.style.display = "none";
+      }
+
+      const maxDia = fechAnt + (atrPts * 0.65);
+      const alvoA = fechAnt + (atrPts * 0.30);
+      const alvoB = fechAnt - (atrPts * 0.30);
+      const minDia = fechAnt - (atrPts * 0.65);
+
+      const niveis = [
+        { cls: "max", nome: "Máxima Projetada (0,65 ATR)", val: maxDia },
+        { cls: "alvo-a", nome: "Alvo Superior (+0,30 ATR)", val: alvoA },
+        { cls: "abert", nome: "Abertura Estimada WIN", val: abertEst },
+        { cls: "fech", nome: "Fechamento / Ajuste Anterior", val: fechAnt },
+        { cls: "alvo-b", nome: "Alvo Inferior (-0,30 ATR)", val: alvoB },
+        { cls: "min", nome: "Mínima Projetada (-0,65 ATR)", val: minDia }
+      ];
+
+      const listaEl = document.getElementById("mapaNiveis");
+      listaEl.innerHTML = "";
+      niveis.forEach((n) => {
+        listaEl.innerHTML += `
+          <div class="lvl ${n.cls}">
+            <span>${n.nome}</span>
+            <span>${fmtPts(n.val)} pts</span>
+          </div>
+        `;
+      });
+
+      ultimoMapaTexto = niveis.map((n) => `${n.nome}: ${fmtPts(n.val)} pts`).join("\n");
+    }
+
+    function copiarMapa() {
+      if (!ultimoMapaTexto) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(ultimoMapaTexto).catch(() => {});
+      }
+      const btn = document.querySelector(".btn-blue");
+      if (btn) {
+        const old = btn.textContent;
+        btn.textContent = "Copiado!";
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      }
+    }
+
+    carregarPrefs();
+    renderAdrs();
+    calcular();
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+  </script>
+</body>
+</html>
