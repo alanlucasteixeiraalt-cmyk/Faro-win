@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070b14" />
-  <title>Faro · Leitura de Abertura WIN</title>
-  <link rel="manifest" id="manifestLink" href="/Faro-win/manifest.json" />
+  <title>Farol · Leitura de Abertura WIN</title>
   <style>
     :root {
       --bg: #070b14;
@@ -20,7 +18,8 @@
       --green-soft: rgba(34, 197, 94, 0.16);
       --amber: #f59e0b;
       --amber-soft: rgba(245, 158, 11, 0.16);
-      --blue: #2563eb;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
     }
     * { box-sizing: border-box; }
     body {
@@ -37,19 +36,18 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px;
       font-size: 0.78rem; color: var(--muted);
     }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .top-sub { font-size: 0.72rem; color: #cbd5e1; margin-top: 2px; }
+    .top-status { font-size: 0.72rem; color: #93c5fd; margin-top: 2px; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
     .pill {
       background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);
       padding: 4px 8px; border-radius: 999px; font-weight: 700; font-size: 0.72rem;
     }
-    .btn-sync {
-      background: var(--blue); color: #fff; border: none; border-radius: 8px;
-      padding: 7px 12px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    .btn-fetch {
+      background: #0284c7; color: #fff; border: none; border-radius: 8px;
+      padding: 6px 11px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
-    .btn-sync:disabled { opacity: 0.6; cursor: wait; }
-    .sync-msg { font-size: 0.73rem; color: #e2e8f0; margin-top: 2px; }
-    .debug-msg { font-size: 0.68rem; color: #94a3b8; margin-top: 2px; word-break: break-word; }
-    .clock-bar { font-size: 0.72rem; color: #cbd5e1; margin-top: 3px; }
+    .btn-fetch:disabled { opacity: 0.6; cursor: wait; }
     .diag {
       background: linear-gradient(160deg, rgba(127, 29, 29, 0.45), rgba(15, 23, 42, 0.96));
       border: 1px solid rgba(239, 68, 68, 0.45);
@@ -98,7 +96,6 @@
     .preset-btn.pos-p { border-color: rgba(34,197,94,0.45); color: #86efac; }
     .preset-btn.neu-p { border-color: rgba(245,158,11,0.45); color: #fde68a; }
     .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
     .num-in {
       width: 100%; background: var(--bg); color: var(--text); border: 1px solid #334155;
@@ -119,7 +116,7 @@
     input[type="range"] { width: 100%; accent-color: #3b82f6; cursor: pointer; }
     .sum-badge {
       background: var(--red-soft); color: #f87171; border: 1px solid rgba(239,68,68,0.4);
-      padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.8rem;
+      padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; white-space: nowrap;
     }
     .sum-badge.pos { background: var(--green-soft); color: #4ade80; border-color: rgba(34,197,94,0.4); }
     .lvl-list { display: flex; flex-direction: column; gap: 7px; }
@@ -135,33 +132,31 @@
     .lvl.alvo-b { background: rgba(19, 78, 74, 0.35); border-color: rgba(20, 184, 166, 0.5); color: #99f6e4; }
     .lvl.min { background: rgba(20, 83, 45, 0.35); border-color: rgba(34, 197, 94, 0.5); color: #bbf7d0; }
     .btn-blue {
-      background: var(--blue); color: #fff; border: none; border-radius: 9px;
+      background: #2563eb; color: #fff; border: none; border-radius: 9px;
       padding: 7px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
     }
     .criterio { font-size: 0.78rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
     .criterio strong { color: var(--text); }
     .pos-txt { color: #4ade80; }
     .neg-txt { color: #f87171; }
-    .disclaimer { font-size: 0.7rem; color: var(--muted); text-align: center; padding: 4px 8px 14px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="topbar">
-      <div style="flex:1; min-width: 210px;">
-        <strong>Faro · Leitura de Abertura WIN</strong>
-        <div class="sync-msg" id="syncStatus">Pronto para atualizar cotações</div>
-        <div class="debug-msg" id="debugStatus">Toque em "Atualizar Agora" para buscar cotações</div>
-        <div class="clock-bar" id="faroClockBar">Data/Hora: --/--/---- --:--:-- · Última atualização: --:--:--</div>
+      <div>
+        <span>Farol · Leitura de Abertura WIN</span>
+        <div class="top-sub" id="dataHoraBar">Data: --/--/---- · Horário: --:--:--</div>
+        <div class="top-status" id="fetchStatus">Pronto para puxar dados no app</div>
       </div>
-      <div class="top-actions">
-        <button type="button" class="btn-sync" id="btnSync" onclick="buscarMercado()">Atualizar Agora</button>
+      <div class="top-right">
+        <button type="button" class="btn-fetch" id="btnFetch" onclick="puxarNoApp()">Puxar Dados</button>
         <span class="pill" id="statusPill">Pregão Regular</span>
       </div>
     </div>
 
     <div class="diag" id="diagCard">
-      <div class="kicker">Faro · Diagnóstico Quantitativo</div>
+      <div class="kicker">Farol · Diagnóstico Quantitativo</div>
       <h1 class="diag-title" id="diagTitle">A abertura de hoje tende a ser <span class="neg">negativa forte.</span></h1>
       <div class="diag-desc" id="diagDesc"></div>
       <div class="alert-box" id="alertBox">
@@ -171,16 +166,16 @@
         <div class="m-box">
           <div class="m-lbl">Soma 6 ADRs</div>
           <div class="m-val neg-txt" id="mSomaAdr">-15.44%</div>
-          <div class="m-sub" id="mSomaSub">Viés Baixista Forte</div>
+          <div class="m-sub" id="mSomaSub">Vies Baixista Forte</div>
         </div>
         <div class="m-box">
           <div class="m-lbl">Gap Estimado</div>
-          <div class="m-val neg-txt" id="mGapPct">-2.15%</div>
-          <div class="m-sub" id="mGapPts">-3.753 pts</div>
+          <div class="m-val neg-txt" id="mGapPct">-1.85%</div>
+          <div class="m-sub" id="mGapPts">-3.280 pts</div>
         </div>
         <div class="m-box">
           <div class="m-lbl">Abertura Est.</div>
-          <div class="m-val" id="mAbertEst">170.807</div>
+          <div class="m-val" id="mAbertEst">171.280</div>
           <div class="m-sub">Base para WIN</div>
         </div>
       </div>
@@ -197,11 +192,11 @@
       <div class="field-grid">
         <div class="field">
           <label>Fechamento / Ajuste Anterior WIN (pts)</label>
-          <input type="number" step="5" class="num-in" id="fechAnt" value="174560" oninput="salvarPrefs(); calcular()" />
+          <input type="number" step="5" class="num-in" id="fechAnt" value="174560" oninput="calcular()" />
         </div>
         <div class="field">
           <label>Amplitude Média Diária / ATR (pts)</label>
-          <input type="number" step="50" class="num-in" id="atrPts" value="3500" oninput="salvarPrefs(); calcular()" />
+          <input type="number" step="50" class="num-in" id="atrPts" value="3500" oninput="calcular()" />
         </div>
       </div>
     </div>
@@ -211,13 +206,13 @@
         <h2 class="sec-title">2. Cesta das 6 ADRs (Pré-Mercado EUA %)</h2>
         <span class="sum-badge" id="somaBadge">Soma: -15.44%</span>
       </div>
-      <div class="sec-sub">Toque em Atualizar Agora para buscar ou ajuste manualmente pelos campos e sliders.</div>
+      <div class="sec-sub">Insira as variações % antes das 09h00 ou toque em Puxar Dados.</div>
       <div id="adrContainer"></div>
     </div>
 
     <div class="sec">
       <div class="sec-head"><h2 class="sec-title">3. Vetores Macro &amp; Calendário Econômico</h2></div>
-      <div class="field-grid-2" style="margin-bottom: 10px;">
+      <div class="field-grid" style="margin-bottom: 10px;">
         <div class="field">
           <label>Mini Dólar (WDO %)</label>
           <input type="number" step="0.01" class="num-in" id="wdoPct" value="0.85" oninput="calcular()" />
@@ -225,14 +220,6 @@
         <div class="field">
           <label>S&amp;P 500 Futuro (%)</label>
           <input type="number" step="0.01" class="num-in" id="spPct" value="-0.65" oninput="calcular()" />
-        </div>
-        <div class="field">
-          <label>ETF EWZ (%)</label>
-          <input type="number" step="0.01" class="num-in" id="ewzPct" value="0.00" oninput="calcular()" />
-        </div>
-        <div class="field">
-          <label>DI Futuro (%)</label>
-          <input type="number" step="0.01" class="num-in" id="diPct" value="0.00" oninput="calcular()" />
         </div>
       </div>
       <div class="adr-row" style="margin-bottom: 0;">
@@ -261,75 +248,133 @@
       <div class="sec-head"><h2 class="sec-title">Critérios do Modelo</h2></div>
       <div class="criterio">
         <div><strong>· Soma das 6 ADRs:</strong> Acima de <strong>+4,50%</strong> indica abertura positiva forte; abaixo de <strong>-4,50%</strong> indica abertura negativa forte.</div>
-        <div><strong>· Confluência Macro:</strong> WDO e DI subindo forte com S&amp;P 500 e EWZ caindo amplificam o gap de baixa no WIN (e vice-versa).</div>
+        <div><strong>· Confluência Macro:</strong> WDO subindo forte com S&amp;P 500 caindo amplifica o gap de baixa no WIN (e vice-versa).</div>
         <div><strong>· Leilão 08:55–09:00:</strong> Sempre validar o preço teórico no Book/DOM do Profit antes de executar qualquer ordem.</div>
       </div>
-    </div>
-
-    <div class="disclaimer">
-      Ferramenta quantitativa de apoio educacional e estatístico. Não constitui recomendação de investimento.
     </div>
   </div>
 
   <script>
     const ADRS = [
-      { id: "vale", sym: "VALE", nome: "VALE", sub: "Vale S.A.", def: -2.20 },
-      { id: "pbr", sym: "PBR", nome: "PBR", sub: "Petrobras", def: -2.50 },
-      { id: "itub", sym: "ITUB", nome: "ITUB", sub: "Itaú Unibanco", def: -2.40 },
-      { id: "bdory", sym: "BDORY", nome: "BDORY", sub: "Banco do Brasil", def: -2.70 },
-      { id: "bbd", sym: "BBD", nome: "BBD", sub: "Banco Bradesco", def: -2.65 },
-      { id: "bolsy", sym: "ABEV", nome: "ABEV", sub: "Ambev ADR", def: -2.99 }
+      { id: "vale", nome: "VALE", sub: "Vale S.A.", def: -2.20 },
+      { id: "pbr", nome: "PBR", sub: "Petrobras", def: -2.50 },
+      { id: "itub", nome: "ITUB", sub: "Itaú Unibanco", def: -2.40 },
+      { id: "bdory", nome: "BDORY", sub: "Banco do Brasil", def: -2.70 },
+      { id: "bbd", nome: "BBD", sub: "Banco Bradesco", def: -2.65 },
+      { id: "bolsy", nome: "BOLSY", sub: "Ambev / Bolsa", def: -2.99 }
     ];
 
-    const MACRO = {
-      sp500: "ES=F",
-      wdo: "USDBRL=X",
-      ewz: "EWZ"
-    };
+    const params = new URLSearchParams(window.location.search);
 
-    let ultimoMapaTexto = "";
-    let ultimaAtualizacaoHora = "--:--:--";
-
-    function atualizarRelogio() {
-      const el = document.getElementById("faroClockBar");
+    function atualizarDataHora() {
+      const el = document.getElementById("dataHoraBar");
       if (!el) return;
       const agora = new Date();
       const dataStr = agora.toLocaleDateString("pt-BR");
       const horaStr = agora.toLocaleTimeString("pt-BR");
-      el.textContent = `Data/Hora: ${dataStr} ${horaStr} · Última atualização: ${ultimaAtualizacaoHora}`;
+      el.textContent = "Data: " + dataStr + " · Horário: " + horaStr;
     }
 
-    function carregarPrefs() {
-      const f = localStorage.getItem("faro_fechAnt");
-      const a = localStorage.getItem("faro_atrPts");
-      if (f && Number.isFinite(parseFloat(f))) document.getElementById("fechAnt").value = f;
-      if (a && Number.isFinite(parseFloat(a))) document.getElementById("atrPts").value = a;
+    function aplicarValoresDados(dados) {
+      if (!dados || typeof dados !== "object") return 0;
+      let atualizados = 0;
+
+      ADRS.forEach((a) => {
+        const v = dados[a.id];
+        if (typeof v === "number" && Number.isFinite(v)) {
+          document.getElementById("num_" + a.id).value = v.toFixed(2);
+          document.getElementById("rng_" + a.id).value = v;
+          atualizados++;
+        }
+      });
+
+      if (typeof dados.wdo === "number" && Number.isFinite(dados.wdo)) {
+        document.getElementById("wdoPct").value = dados.wdo.toFixed(2);
+        atualizados++;
+      }
+      if (typeof dados.sp500 === "number" && Number.isFinite(dados.sp500)) {
+        document.getElementById("spPct").value = dados.sp500.toFixed(2);
+        atualizados++;
+      }
+
+      if (atualizados > 0) calcular();
+      return atualizados;
     }
 
-    function salvarPrefs() {
-      const f = document.getElementById("fechAnt").value;
-      const a = document.getElementById("atrPts").value;
-      if (f) localStorage.setItem("faro_fechAnt", f);
-      if (a) localStorage.setItem("faro_atrPts", a);
+    async function buscarDoTermux(aplicarDadosFn, onStatusFn) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+
+      try {
+        onStatusFn("Consultando Termux (127.0.0.1:8765)...");
+        const resp = await fetch("http://127.0.0.1:8765/api/cotacoes", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal
+        });
+
+        if (!resp.ok) {
+          throw new Error("HTTP " + resp.status);
+        }
+
+        const json = await resp.json();
+        const qtd = typeof aplicarDadosFn === "function" ? aplicarDadosFn(json.dados || {}) : 0;
+        onStatusFn(
+          qtd > 0
+            ? `Dados puxados do Termux às ${json.hora || ""} (${qtd} campos)`
+            : "Termux respondeu sem novos valores no momento"
+        );
+      } catch (err) {
+        onStatusFn("Termux não respondeu ou está fechado (sem travar).");
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function puxarNoApp() {
+      const btn = document.getElementById("btnFetch");
+      const st = document.getElementById("fetchStatus");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Puxando...";
+      }
+      await buscarDoTermux(
+        (dados) => aplicarValoresDados(dados),
+        (msg) => { if (st) st.textContent = msg; }
+      );
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Puxar Dados";
+      }
     }
 
     function renderAdrs() {
       const box = document.getElementById("adrContainer");
       box.innerHTML = "";
       ADRS.forEach((a) => {
+        const pVal = params.get(a.id);
+        const init = (pVal !== null && pVal !== "" && Number.isFinite(parseFloat(pVal)))
+          ? parseFloat(pVal)
+          : a.def;
         box.innerHTML += `
           <div class="adr-row">
             <div class="adr-top">
               <div><span class="adr-name">${a.nome}</span><span class="adr-sub">${a.sub}</span></div>
               <div class="pct-box">
-                <input type="number" step="0.01" class="pct-in" id="num_${a.id}" value="${a.def.toFixed(2)}" oninput="syncFromNum('${a.id}')" />
+                <input type="number" step="0.01" class="pct-in" id="num_${a.id}" value="${init.toFixed(2)}" oninput="syncFromNum('${a.id}')" />
                 <span>%</span>
               </div>
             </div>
-            <input type="range" min="-10" max="10" step="0.05" id="rng_${a.id}" value="${a.def}" oninput="syncFromRng('${a.id}')" />
+            <input type="range" min="-10" max="10" step="0.05" id="rng_${a.id}" value="${init}" oninput="syncFromRng('${a.id}')" />
           </div>
         `;
       });
+      if (params.get("sp500") && Number.isFinite(parseFloat(params.get("sp500")))) {
+        document.getElementById("spPct").value = parseFloat(params.get("sp500")).toFixed(2);
+      }
+      if (params.get("wdo") && Number.isFinite(parseFloat(params.get("wdo")))) {
+        document.getElementById("wdoPct").value = parseFloat(params.get("wdo")).toFixed(2);
+      }
     }
 
     function syncFromNum(id) {
@@ -356,8 +401,6 @@
       });
       document.getElementById("wdoPct").value = tipo === "neg" ? "0.85" : (tipo === "pos" ? "-0.60" : "0.05");
       document.getElementById("spPct").value = tipo === "neg" ? "-0.65" : (tipo === "pos" ? "0.55" : "0.05");
-      document.getElementById("ewzPct").value = tipo === "neg" ? "-2.10" : (tipo === "pos" ? "1.90" : "0.00");
-      document.getElementById("diPct").value = tipo === "neg" ? "0.25" : (tipo === "pos" ? "-0.20" : "0.00");
       calcular();
     }
 
@@ -368,8 +411,6 @@
       });
       document.getElementById("wdoPct").value = "0.00";
       document.getElementById("spPct").value = "0.00";
-      document.getElementById("ewzPct").value = "0.00";
-      document.getElementById("diPct").value = "0.00";
       calcular();
     }
 
@@ -381,110 +422,6 @@
       return (n >= 0 ? "+" : "") + n.toFixed(2) + "%";
     }
 
-    function sleep(ms) {
-      return new Promise((resolve) => setTimeout(resolve, ms));
-    }
-
-    async function fetchComTimeout(url, ms = 4000) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), ms);
-      try {
-        return await fetch(url, { cache: "no-store", signal: ctrl.signal });
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function fetchYahooPct(symbol) {
-      const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2d&interval=1d`;
-      const endpoints = [
-        { url: `https://corsproxy.io/?${encodeURIComponent(target)}`, nome: "Proxy1" },
-        { url: `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`, nome: "Proxy2" },
-        { url: `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`, nome: "Proxy3" },
-        { url: target, nome: "Direto" }
-      ];
-
-      for (const ep of endpoints) {
-        try {
-          const res = await fetchComTimeout(ep.url, 4000);
-          if (!res.ok) continue;
-          const text = await res.text();
-          const json = JSON.parse(text);
-          const meta = json?.chart?.result?.[0]?.meta;
-          const preco = meta?.regularMarketPrice;
-          const prev = meta?.chartPreviousClose ?? meta?.previousClose;
-          if (typeof preco === "number" && typeof prev === "number" && prev !== 0) {
-            return {
-              val: Number((((preco - prev) / prev) * 100).toFixed(2)),
-              fonte: ep.nome
-            };
-          }
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    async function buscarMercado() {
-      const btn = document.getElementById("btnSync");
-      const status = document.getElementById("syncStatus");
-      const debugEl = document.getElementById("debugStatus");
-
-      btn.disabled = true;
-      btn.textContent = "Buscando...";
-      status.textContent = "Conectando às fontes de cotação...";
-      debugEl.textContent = "Iniciando consulta...";
-
-      try {
-        let atualizados = 0;
-        const okList = [];
-        const failList = [];
-
-        for (const a of ADRS) {
-          const res = await fetchYahooPct(a.sym);
-          if (res !== null) {
-            document.getElementById("num_" + a.id).value = res.val.toFixed(2);
-            document.getElementById("rng_" + a.id).value = res.val;
-            atualizados++;
-            okList.push(`${a.nome}(${res.fonte})`);
-          } else {
-            failList.push(a.nome);
-          }
-          debugEl.textContent = `OK: ${okList.join(", ") || "nenhum"} | Falha: ${failList.join(", ") || "nenhuma"}`;
-          await sleep(100);
-        }
-
-        const macroMap = [
-          { sym: MACRO.wdo, el: "wdoPct", nome: "WDO" },
-          { sym: MACRO.sp500, el: "spPct", nome: "S&P" },
-          { sym: MACRO.ewz, el: "ewzPct", nome: "EWZ" }
-        ];
-
-        for (const m of macroMap) {
-          const res = await fetchYahooPct(m.sym);
-          if (res !== null) {
-            document.getElementById(m.el).value = res.val.toFixed(2);
-            atualizados++;
-            okList.push(`${m.nome}(${res.fonte})`);
-          } else {
-            failList.push(m.nome);
-          }
-          debugEl.textContent = `OK: ${okList.join(", ") || "nenhum"} | Falha: ${failList.join(", ") || "nenhuma"}`;
-          await sleep(100);
-        }
-
-        calcular();
-        const hora = new Date().toLocaleTimeString("pt-BR");
-        ultimaAtualizacaoHora = hora;
-        atualizarRelogio();
-        status.textContent = atualizados > 0
-          ? `Atualizado às ${hora} (${atualizados}/9 ativos)`
-          : `Sem resposta externa às ${hora} — ajuste manual liberado`;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Atualizar Agora";
-      }
-    }
-
     function calcular() {
       let somaAdr = 0;
       ADRS.forEach((a) => {
@@ -494,108 +431,17 @@
       const atrPts = parseFloat(document.getElementById("atrPts").value) || 3500;
       const wdo = parseFloat(document.getElementById("wdoPct").value) || 0;
       const sp = parseFloat(document.getElementById("spPct").value) || 0;
-      const ewz = parseFloat(document.getElementById("ewzPct").value) || 0;
-      const di = parseFloat(document.getElementById("diPct").value) || 0;
       const temNoticia = document.getElementById("chkNoticia").checked;
-      const horaNoticia = document.getElementById("horaNoticia").value || "08:30";
-      const nomeNoticia = document.getElementById("nomeNoticia").value || "Evento Macro";
+      const horaN = document.getElementById("horaNoticia").value || "08:30";
+      const nomeN = document.getElementById("nomeNoticia").value || "Evento";
+
+      const gapPct = (somaAdr / 6) * 0.65 + sp * 0.45 - wdo * 0.35;
+      const gapPts = fechAnt * (gapPct / 100);
+      const abertEst = fechAnt + gapPts;
 
       const badge = document.getElementById("somaBadge");
-      badge.textContent = `Soma: ${fmtPct(somaAdr)}`;
-      badge.className = somaAdr >= 0 ? "sum-badge pos" : "sum-badge";
+      badge.textContent = "Soma: " + fmtPct(somaAdr);
+      badge.className = "sum-badge" + (somaAdr >= 0 ? " pos" : "");
 
-      const mSoma = document.getElementById("mSomaAdr");
-      const mSomaSub = document.getElementById("mSomaSub");
-      mSoma.textContent = fmtPct(somaAdr);
-      mSoma.className = "m-val " + (somaAdr >= 0 ? "pos-txt" : "neg-txt");
-      mSomaSub.textContent = somaAdr <= -4.5 ? "Viés Baixista Forte" : (somaAdr >= 4.5 ? "Viés Altista Forte" : "Viés Moderado / Neutro");
-
-      const scoreMacro = (-wdo * 0.40) + (sp * 0.30) + (ewz * 0.15) + (-di * 0.15);
-      const gapPct = Number(((somaAdr * 0.12) + (scoreMacro * 0.55)).toFixed(2));
-      const gapPts = Math.round(fechAnt * (gapPct / 100));
-      const abertEst = fechAnt + gapPts;
-      const abertFormatada = fmtPts(abertEst);
-
-      const mGapPct = document.getElementById("mGapPct");
-      const mGapPts = document.getElementById("mGapPts");
-      const mAbertEst = document.getElementById("mAbertEst");
-      mGapPct.textContent = fmtPct(gapPct);
-      mGapPct.className = "m-val " + (gapPct >= 0 ? "pos-txt" : "neg-txt");
-      mGapPts.textContent = (gapPts >= 0 ? "+" : "") + fmtPts(gapPts) + " pts";
-      mAbertEst.textContent = abertFormatada;
-
-      const card = document.getElementById("diagCard");
-      const title = document.getElementById("diagTitle");
-      const desc = document.getElementById("diagDesc");
-      const alertBox = document.getElementById("alertBox");
-
-      if (somaAdr <= -4.5 || gapPct <= -0.8) {
-        card.className = "diag";
-        title.innerHTML = `A abertura de hoje tende a ser <span class="neg">negativa forte.</span>`;
-        desc.textContent = `Pressão vendedora nas ADRs (${fmtPct(somaAdr)}) e leitura macro projetam abertura estimada em ${abertFormatada} pts (${fmtPct(gapPct)}).`;
-      } else if (somaAdr >= 4.5 || gapPct >= 0.8) {
-        card.className = "diag alta";
-        title.innerHTML = `A abertura de hoje tende a ser <span class="pos">positiva forte.</span>`;
-        desc.textContent = `Fluxo comprador nas ADRs (${fmtPct(somaAdr)}) e leitura macro projetam abertura estimada em ${abertFormatada} pts (${fmtPct(gapPct)}).`;
-      } else {
-        card.className = "diag neutro";
-        title.innerHTML = `A abertura de hoje tende a ser <span class="neu">neutra / de transição.</span>`;
-        desc.textContent = `Sinais equilibrados entre ADRs (${fmtPct(somaAdr)}) e vetores macro, com abertura estimada em ${abertFormatada} pts (${fmtPct(gapPct)}).`;
-      }
-
-      if (temNoticia) {
-        alertBox.style.display = "block";
-        alertBox.innerHTML = `<strong>Alerta de Notícia (${horaNoticia} · ${nomeNoticia}):</strong> Evento relevante próximo da abertura — espere aumento de volatilidade e possível troca de fluxo no horário.`;
-      } else {
-        alertBox.style.display = "none";
-      }
-
-      const maxDia = fechAnt + (atrPts * 0.65);
-      const alvoA = fechAnt + (atrPts * 0.30);
-      const alvoB = fechAnt - (atrPts * 0.30);
-      const minDia = fechAnt - (atrPts * 0.65);
-
-      const niveis = [
-        { cls: "max", nome: "Máxima Projetada (0,65 ATR)", val: maxDia },
-        { cls: "alvo-a", nome: "Alvo Superior (+0,30 ATR)", val: alvoA },
-        { cls: "abert", nome: "Abertura Estimada WIN", val: abertEst },
-        { cls: "fech", nome: "Fechamento / Ajuste Anterior", val: fechAnt },
-        { cls: "alvo-b", nome: "Alvo Inferior (-0,30 ATR)", val: alvoB },
-        { cls: "min", nome: "Mínima Projetada (-0,65 ATR)", val: minDia }
-      ];
-
-      const listaEl = document.getElementById("mapaNiveis");
-      listaEl.innerHTML = "";
-      niveis.forEach((n) => {
-        listaEl.innerHTML += `
-          <div class="lvl ${n.cls}">
-            <span>${n.nome}</span>
-            <span>${fmtPts(n.val)} pts</span>
-          </div>
-        `;
-      });
-
-      ultimoMapaTexto = niveis.map((n) => `${n.nome}: ${fmtPts(n.val)} pts`).join("\n");
-    }
-
-    function copiarMapa() {
-      if (!ultimoMapaTexto) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(ultimoMapaTexto).catch(() => {});
-      }
-      const btn = document.querySelector(".btn-blue");
-      if (btn) {
-        const old = btn.textContent;
-        btn.textContent = "Copiado!";
-        setTimeout(() => { btn.textContent = old; }, 1400);
-      }
-    }
-
-    carregarPrefs();
-    renderAdrs();
-    calcular();
-    atualizarRelogio();
-    setInterval(atualizarRelogio, 1000);
-  </script>
-</body>
-</html>
+      const diagCard = document.getElementById("diagCard");
+      const diagTitle = document
